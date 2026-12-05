@@ -1,0 +1,160 @@
+-------------------------------------------COMMON CODE-----------------------------------------------
+const app = express();
+const port = 9999;
+app.use(express.json());
+const dbconnect = async () => {
+    try {
+        await mongoose.connect("mongodb://localhost:27017/AWT3");
+        console.log("data base connected");
+    }
+    catch {
+        console.log("database not connected");
+    }
+}
+dbconnect();
+const stuSchema = mongoose.Schema({
+    name: { type: String, required: true },
+    email: { type: String, required: true },
+    password: { type: String, required: true }
+});
+const user1 = mongoose.model("user1", stuSchema);
+app.listen(port, () => {
+    console.log(`the server is running on the port ${port}`);
+});
+-----------------------------------------------------------------------------------------------------
+1)Authentication-code and theory
+app.post('/login', async (req, res) => {
+    const Ruser = await user1.findOne({ req.body.email });
+    if (!Ruser) {
+        return res.json({ message: "wrong email id" });
+    }
+    if (req.body.password !== Ruser.password) {
+        return res.json({ message: "wrong password" });
+    }
+    return res.json({
+        message: "login successfull"
+    });
+});
+app.post('/register', async (req, res) => {
+    try {
+        const extuser = await user1.findOne({ req.body.email });
+        if (extuser) {
+            return res.json({
+                message: "email already registered"
+            });
+        }
+        await user1.create({
+            name: req.body.name,
+            email: req.body.email,
+            password: req.body.password
+        });
+        return res.json({
+            message: "user registerd"
+        });
+    }
+    catch {
+        return res.json({
+            message: "error not registered"
+        });
+    }
+});
+-----------------------------------------------------------------------------------------------------
+*)Bcrypt-code and theory
+app.post('/login', async (req, res) => {
+    const { email, password } = req.body;
+    const Ruser = await user1.findOne({ email });
+    if (!Ruser) {
+        return res.json({ message: "wrong email id" });
+    }
+    // Compare normal password with encrypted password
+    const checkpassword = await bcrypt.compare(password,Ruser.password);
+    if (!checkpassword) {
+        return res.json({ message: "wrong password" });
+    }
+    return res.json({
+        message: "login successful"
+    });
+});
+app.post('/register', async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+        // Check whether user already exists
+        const extuser = await user1.findOne({ email });
+        if (extuser) {
+            return res.json({
+                message: "email already registered"
+            });
+        }
+        // Encrypt the password
+        const hashpass = await bcrypt.hash(password, 10);
+        // Insert user into database
+        await user1.create({
+            name: name,
+            email: email,
+            password: hashpass
+        });
+        return res.json({
+            message: "user registered"
+        });
+    }
+    catch (error) {
+        return res.json({
+            message: "error not registered"
+        });
+    }
+});
+Bcrypt is a password hashing library used to securely store passwords in the database.
+bcrypt.hash(password, 10) converts the normal password into a hashed password during registration.
+bcrypt.compare(password, Ruser.password) checks whether the entered password matches the stored hashed password during login.
+Bcrypt helps protect user passwords even if the database is accessed by unauthorized persons.
+-----------------------------------------------------------------------------------------------------
+*)CORS-code and theory 
+Frontend CODE:const handlesubmit=async(e)=>{
+   try{
+    const response =await axios.post("http://localhost:9999/register",{
+     name,
+     email,
+     password
+    });
+   }
+   catch{
+    console.log("data not inserted");
+   }
+  }
+// Enable CORS for a specific frontend origin
+app.use(cors({
+    origin: "http://localhost:3000"
+}));
+app.use(express.json());
+Theory:
+CORS stands for Cross-Origin Resource Sharing.
+It allows or restricts requests between different origins (domain, protocol or port).
+Browsers follow the Same-Origin Policy, which blocks cross-origin requests by default.
+In Express.js, we use cors() middleware to allow frontend applications to access backend APIs.
+-----------------------------------------------------------------------------------------------------
+*)Rate Limiting
+1. Definition
+Rate Limiting is a technique used to control the number of requests a user/client can make to a server within a given time period.
+2. Purpose
+1. Prevent DDoS attacks (overloading the server).
+2. Prevent brute-force attacks on login endpoints.
+3. Ensure fair usage of APIs.
+4. Reduce unnecessary server requests.
+3. Common Strategies
+- Fixed Window: Allows a fixed number of requests in a given time. Example: 100 requests per minute.
+- Sliding Window: Controls requests smoothly to avoid sudden traffic spikes at window boundaries.
+- Token Bucket / Leaky Bucket: Controls sudden bursts of requests and maintains a steady request rate.
+commands:npm install express-rate-limit
+import express from 'express';
+import rateLimit from 'express-rate-limit';
+const app = express();
+const limiter = rateLimit({
+    windowMs: 10 * 1000,
+    max: 20,
+    message: "Too many requests"
+});
+app.use(limiter);
+app.post("/login", loginLimiter, (req, res) => {
+    res.send("Login attempt");
+});
+-----------------------------------------------------------------------------------------------------
