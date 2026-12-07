@@ -145,9 +145,7 @@ Rate Limiting is a technique used to control the number of requests a user/clien
 - Sliding Window: Controls requests smoothly to avoid sudden traffic spikes at window boundaries.
 - Token Bucket / Leaky Bucket: Controls sudden bursts of requests and maintains a steady request rate.
 commands:npm install express-rate-limit
-import express from 'express';
 import rateLimit from 'express-rate-limit';
-const app = express();
 const limiter = rateLimit({
     windowMs: 10 * 1000,
     max: 20,
