@@ -152,7 +152,7 @@ const limiter = rateLimit({
     message: "Too many requests"
 });
 app.use(limiter);
-app.post("/login", loginLimiter, (req, res) => {
+app.post("/login", Limiter, (req, res) => {
     res.send("Login attempt");
 });
 -----------------------------------------------------------------------------------------------------
