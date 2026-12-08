@@ -152,7 +152,63 @@ const limiter = rateLimit({
     message: "Too many requests"
 });
 app.use(limiter);
-app.post("/login", Limiter, (req, res) => {
+app.post("/login", limiter, (req, res) => {
     res.send("Login attempt");
 });
 -----------------------------------------------------------------------------------------------------
+*)Difference Between Session-Based and Token-Based Authentication
+1. Session-Based Authentication:
+Session-based authentication stores user login information on the server. After successful login, the server creates a session ID and sends it to the browser using a cookie.
+2. Token-Based Authentication:
+Token-based authentication generates a token (such as JWT) after successful login. The client stores the token and sends it with every request to access protected resources.
+Four Differences
+1. Storage
+Session-Based: Session data is stored on the server.
+Token-Based: Token is stored on the client side.
+2. Authentication
+Session-Based: Uses a session ID.
+Token-Based: Uses a token such as JWT.
+3. Server Dependency
+Session-Based: Requires server-side session management.
+Token-Based: Can be stateless; server need not store session data.
+4. Scalability
+Session-Based: Requires session sharing or centralized storage across multiple servers.
+Token-Based: Easier to scale across multiple servers.	
+1. Session-Based Authentication
+// Create session
+app.use(session({
+    secret: "mysecret",
+    resave: false,
+    saveUninitialized: true
+}));
+// Login
+req.session.user = username;
+// Logout
+req.session.destroy();
+2. Token-Based Authentication (JWT)
+import jwt from 'jsonwebtoken';
+// Generate token
+const token = jwt.sign(
+    { username: username },
+    "mysecret"
+);
+// Verify token
+const decoded = jwt.verify(token, "mysecret");
+Required packages
+npm install express-session jsonwebtoken
+----------------------------------------------------------------------------------------------------------
+Role-Based Access Control (RBAC) in Express.js
+1) Introduction
+Role-Based Access Control (RBAC) is a security mechanism used to control access to resources based on the roles assigned to users.
+In an Express.js application, middleware is used to check the user's role and allow or deny access to specific routes.
+2) Types of Roles
+1. Admin: Has full access to application resources and can manage users.
+2. User: Has limited access and can access only normal user resources.
+3) Working Process
+1. User sends a login request.
+2. Server verifies the user's credentials.
+3. Server identifies the user's role.
+4. Middleware checks the role.
+5. If the role is correct, access is granted.
+6. Otherwise, access is denied with a 403 Forbidden response.
+----------------------------------------------------------------------------------------------------------
